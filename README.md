@@ -1,4 +1,4 @@
-# 青卫东 · 个人网站
+# Taotao · 个人网站
 
 纯手写静态网站：HTML5 + CSS3 + 原生 JavaScript，无框架、无构建步骤、无外部依赖。
 部署目标：Cloudflare Pages（免费计划）。当前暂定网址：`https://qingweidong.pages.dev`
@@ -53,7 +53,7 @@ personal-site/
 - `about.html`：个人简介 / 技能与兴趣 / 个人经历 / 未来目标（目前全是占位框，替换成真实内容后可删除 `.placeholder` 的虚线框样式，改用普通段落）；
 - `projects.html`：项目二、项目三的名称、介绍、技术标签和链接；
 - `contact.html`：邮箱、GitHub、X 等联系方式（目前全部为「待填写」，**没有填任何真实账号**）；
-- 站名「青卫东」出现在各页 `<title>`、导航 Logo、页脚和结构化数据里，换名时全站搜索替换即可。
+- 站名「Taotao」出现在各页 `<title>`、导航 Logo、页脚和结构化数据里，换名时全站搜索替换即可。
 
 ## 部署到 Cloudflare Pages
 
