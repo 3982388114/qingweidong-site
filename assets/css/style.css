@@ -37,6 +37,7 @@ img,svg{max-width:100%}
 .section-head{margin-bottom:36px}
 .section-head h2{font-size:32px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
 .section-head p{color:var(--text-dim);margin-top:8px;font-size:16px}
+.site-video{width:100%;display:block;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:#000}
 .section-more{margin-top:32px}
 
 /* ---------- 头部导航 ---------- */
