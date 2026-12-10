@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>美股仓位金额计算器（USD）</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--card:#131e30;--card2:#1b2940;--text:#eef4ff;--muted:#9aabc2;--line:#2b3a52;--accent:#78aaff;--green:#45d6a3;--amber:#ffd078}
+*{box-sizing:border-box}
+body{margin:0;padding:22px 14px;background:linear-gradient(145deg,#0b1220,#142139);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto}
+h1{font-size:clamp(25px,5vw,34px);margin:0 0 6px}
+.subtitle{color:var(--muted);margin-bottom:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0}
+label{display:block;color:var(--muted);font-size:13px;margin-bottom:7px}
+input{width:100%;min-width:0;background:#0c1728;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:11px;font:inherit}
+input:focus{outline:2px solid #78aaff66;border-color:var(--accent)}
+.budget{font-size:25px;font-weight:700;max-width:280px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.metric{background:var(--card2);padding:13px;border-radius:13px}
+.metric span{display:block;color:var(--muted);font-size:12px}
+.metric strong{display:block;font-size:22px;margin-top:4px;font-variant-numeric:tabular-nums}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{padding:11px 7px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-size:12px;font-weight:600}
+.symbol{font-weight:750}
+.company{font-size:12px;color:var(--muted)}
+.pct-input{width:82px;padding:8px;text-align:right}
+.amount{text-align:right;white-space:nowrap;font-weight:650;font-variant-numeric:tabular-nums}
+tfoot td{font-weight:750;border-bottom:0}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+button{background:#223653;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 14px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--accent)}
+.note{font-size:12px;color:var(--muted);margin:12px 0 0}
+.notice{margin-top:12px;color:var(--amber);font-size:13px}
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:430px){.card{padding:13px}th,td{padding:9px 5px;font-size:13px}.pct-input{width:70px}.amount{font-size:13px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>美股仓位金额计算器</h1>
+  <div class="subtitle">输入准备投入的总金额，自动计算每只股票应该分配多少美元。</div>
+
+  <section class="card">
+    <label for="budget">准备投入的总金额（美元 USD）</label>
+    <input id="budget" class="budget" type="number" min="0" step="0.01" value="99" placeholder="例如：99">
+    <div class="grid">
+      <div class="metric"><span>总预算</span><strong id="totalBudget">$99.00</strong></div>
+      <div class="metric"><span>股票分配金额</span><strong id="allocated">$89.10</strong></div>
+      <div class="metric"><span>未分配现金</span><strong id="cash">$9.90</strong></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 style="margin:0 0 4px">各股票买入金额</h2>
+    <div class="subtitle" style="font-size:13px;margin:0 0 12px">仓位比例按你提供的原始配置预填，可直接修改。</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>股票代码</th><th>仓位比例</th><th style="text-align:right">应分配金额（USD）</th></tr></thead>
+        <tbody id="stockRows"></tbody>
+        <tfoot><tr><td>合计</td><td id="weightTotal">90.00%</td><td class="amount" id="amountTotal">$89.10</td></tr></tfoot>
+      </table>
+    </div>
+    <div id="notice" class="notice" hidden></div>
+    <div class="actions">
+      <button id="reset">恢复原始仓位</button>
+      <button id="fullInvest">按比例分配全部预算</button>
+    </div>
+    <p class="note">原始仓位合计为 90%，所以默认保留 10% 现金。点击“按比例分配全部预算”会将当前股票比例等比例调整至合计 100%。</p>
+  </section>
+
+  <section class="card">
+    <h2 style="margin:0 0 10px">计算说明</h2>
+    <p style="margin:0;color:var(--muted);font-size:14px">单只股票分配金额 = 总预算 × 该股票仓位比例。例如预算为 $1.00，AAPL 仓位为 25%，则分配 $0.25。所有金额均以美元显示，按美分四舍五入。</p>
+  </section>
+</main>
+<script>
+const original = [
+  ["AAPL","苹果",25],["AXP","美国运通",15],["KO","可口可乐",12],
+  ["GOOGL","谷歌 A 类",9],["BAC","美国银行",8],["CVX","雪佛龙",5],
+  ["OXY","西方石油",5],["MCO","穆迪",4],["CB","安达保险",4],["GOOG","谷歌 C 类",3]
+];
+let positions = original.map(([ticker,name,weight])=>({ticker,name,weight}));
+const $ = id => document.getElementById(id);
+const toCents = dollars => Math.round((dollars + Number.EPSILON) * 100);
+const roundToCents = cents => Math.round(cents);
+const usd = cents => new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(cents/100);
+const fmtPct = n => `${n.toFixed(2)}%`;
+
+function renderRows(){
+  $("stockRows").innerHTML = positions.map((p,i)=>`
+    <tr>
+      <td><div class="symbol">${p.ticker}</div><div class="company">${p.name}</div></td>
+      <td><input class="pct-input" type="number" min="0" step="any"
+        aria-label="${p.ticker}仓位比例百分比" data-index="${i}" value="${p.weight}"></td>
+      <td class="amount" id="amount-${i}">$0.00</td>
+    </tr>`).join("");
+  $("stockRows").querySelectorAll("input").forEach(input=>{
+    input.addEventListener("input",event=>{
+      const i=Number(event.target.dataset.index);
+      const value=Number(event.target.value);
+      positions[i].weight=Number.isFinite(value)?Math.max(0,value):0;
+      calculate();
+    });
+  });
+}
+
+function calculate(){
+  const budgetDollars=Math.max(0,Number($("budget").value)||0);
+  const budgetCents=toCents(budgetDollars);
+  const totalWeight=positions.reduce((sum,p)=>sum+p.weight,0);
+  let allocatedCents=0;
+
+  positions.forEach((p,i)=>{
+    // budgetCents is already in cents. Do NOT multiply by 100 again.
+    const amountCents=roundToCents(budgetCents*p.weight/100);
+    allocatedCents+=amountCents;
+    $("amount-"+i).textContent=usd(amountCents);
+  });
+
+  const cashCents=budgetCents-allocatedCents;
+  $("totalBudget").textContent=usd(budgetCents);
+  $("allocated").textContent=usd(allocatedCents);
+  $("cash").textContent=usd(cashCents);
+  $("weightTotal").textContent=fmtPct(totalWeight);
+  $("amountTotal").textContent=usd(allocatedCents);
+
+  const notice=$("notice");
+  if(totalWeight>100.000001){
+    notice.hidden=false;
+    notice.textContent="注意：仓位合计超过 100%，股票分配金额会超过总预算，剩余现金会显示为负数。";
+  }else{
+    notice.hidden=true;
+  }
+}
+
+$("budget").addEventListener("input",calculate);
+$("reset").addEventListener("click",()=>{
+  positions=original.map(([ticker,name,weight])=>({ticker,name,weight}));
+  renderRows();calculate();
+});
+$("fullInvest").addEventListener("click",()=>{
+  const total=positions.reduce((sum,p)=>sum+p.weight,0);
+  if(total>0) positions.forEach(p=>p.weight=p.weight/total*100);
+  renderRows();calculate();
+});
+renderRows();calculate();
+</script>
+</body>
+</html>
