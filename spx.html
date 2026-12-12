@@ -66,6 +66,20 @@
     </div>
     <div class="spx-foot">数据来源：Yahoo Finance，可能有延迟。红涨绿跌，虚线为昨收价。<br>
     更新于 <span id="upd">—</span>（北京时间）</div>
+
+    <h2 style="font-size:20px;margin:36px 0 4px">我的持仓</h2>
+    <div class="spx-sub">币安代币化 VOO，每周定投 ¥30</div>
+    <div class="spx-price" id="pf_total" style="font-size:40px">—</div>
+    <div class="spx-chg" id="pf_pnl" style="font-size:17px">加载中…</div>
+    <div class="spx-grid">
+      <div class="spx-cell"><div class="spx-k">VOO 持仓（份）</div><div class="spx-v" id="pf_units">—</div></div>
+      <div class="spx-cell"><div class="spx-k">VOO 市值（¥）</div><div class="spx-v" id="pf_voo">—</div></div>
+      <div class="spx-cell"><div class="spx-k">VOO 成本（¥）</div><div class="spx-v" id="pf_cost">—</div></div>
+      <div class="spx-cell"><div class="spx-k">USDT 余额</div><div class="spx-v" id="pf_usdt">—</div></div>
+      <div class="spx-cell"><div class="spx-k">现金市值（¥）</div><div class="spx-v" id="pf_cash">—</div></div>
+      <div class="spx-cell"><div class="spx-k">美元汇率</div><div class="spx-v" id="pf_fx">—</div></div>
+    </div>
+    <div class="spx-foot">持仓按币安账户记录，市值随 VOO 价格和汇率实时估算，与币安显示可能有几毛钱出入。</div>
   </section>
 </main>
 
@@ -113,6 +127,20 @@ async function tick(){
       document.getElementById(k).textContent=fmt(d[k]);
     document.getElementById("drawdown").textContent=d.drawdown.toFixed(2)+"%";
     drawChart(d.closes,d.prev,color);
+    const pf=d.portfolio;
+    if(pf){
+      const pup=pf.voo_pnl_cny>=0,psign=pup?"+":"",pcolor=pup?"#e5484d":"#30a46c";
+      document.getElementById("pf_total").textContent="¥"+fmt(pf.total_cny);
+      const pe=document.getElementById("pf_pnl");
+      pe.textContent="VOO 未实现盈亏 "+psign+"¥"+fmt(pf.voo_pnl_cny)+"（"+psign+pf.voo_pnl_pct.toFixed(2)+"%）";
+      pe.style.color=pcolor;
+      document.getElementById("pf_units").textContent=pf.voo_units;
+      document.getElementById("pf_voo").textContent=fmt(pf.voo_value_cny);
+      document.getElementById("pf_cost").textContent=fmt(pf.voo_cost_cny);
+      document.getElementById("pf_usdt").textContent=pf.usdt.toFixed(4);
+      document.getElementById("pf_cash").textContent=fmt(pf.cash_value_cny);
+      document.getElementById("pf_fx").textContent=pf.usdcny.toFixed(4);
+    }
   }catch(e){
     document.getElementById("chg").textContent="数据暂时取不到，自动重试中…";
   }
