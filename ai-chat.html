@@ -109,7 +109,7 @@ textarea:focus,.field input:focus{outline:none;border-color:var(--accent);box-sh
     <h2 id="st">设置</h2>
     <div class="field">
       <label for="fu">API 地址</label>
-      <input id="fu" spellcheck="false" autocapitalize="off" placeholder="https://jarvisai.to/v1">
+      <input id="fu" spellcheck="false" autocapitalize="off" placeholder="https://taotao.pvf.cc/api-proxy">
       <p>请求会发送到「地址/chat/completions」。</p>
     </div>
     <div class="field">
@@ -139,7 +139,7 @@ textarea:focus,.field input:focus{outline:none;border-color:var(--accent);box-sh
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
-const D={baseUrl:'https://jarvisai.to/v1',apiKey:'',model:'gpt-5'},KEY='ai-chat-settings';
+const D={baseUrl:'https://taotao.pvf.cc/api-proxy',apiKey:'',model:'gpt-5'},KEY='ai-chat-settings';
 const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n};
 const chat=$('chat'),list=$('list'),input=$('input'),sendBtn=$('send'),ov=$('ov');
 let S=load(),msgs=[],cur=null,conv=0;
