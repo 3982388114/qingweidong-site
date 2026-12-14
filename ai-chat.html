@@ -110,7 +110,7 @@ textarea:focus,.field input:focus{outline:none;border-color:var(--accent);box-sh
     <div class="field">
       <label for="fu">API 地址</label>
       <input id="fu" spellcheck="false" autocapitalize="off" placeholder="https://taotao.pvf.cc/api-proxy">
-      <p>请求会发送到「地址/chat/completions」。</p>
+      <p>请求会发送到「地址/responses」（Jarvis 只支持 Responses 接口）。</p>
     </div>
     <div class="field">
       <label for="fk">API Key</label>
@@ -145,7 +145,7 @@ const chat=$('chat'),list=$('list'),input=$('input'),sendBtn=$('send'),ov=$('ov'
 let S=load(),msgs=[],cur=null,conv=0;
 
 function load(){try{return{...D,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){return{...D}}}
-const url=()=>{const b=S.baseUrl.trim().replace(/\/+$/,'');return/\/chat\/completions$/i.test(b)?b:b+'/chat/completions'};
+const url=()=>{const b=S.baseUrl.trim().replace(/\/+$/,'');return/\/responses$/i.test(b)?b:b+'/responses'};
 const near=()=>chat.scrollHeight-chat.scrollTop-chat.clientHeight<120;
 const down=()=>{chat.scrollTop=chat.scrollHeight};
 const grow=()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight+2,160)+'px'};
@@ -257,7 +257,7 @@ async function gen(){
   let started=0,fail=null;
   try{
     const hist=msgs.filter(x=>x!==m&&(x.role==='user'||x.role==='assistant')&&x.content).map(x=>({role:x.role,content:x.content}));
-    const res=await fetch(url(),{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+S.apiKey},body:JSON.stringify({model:S.model,messages:hist,stream:true}),signal:ctl.signal});
+    const res=await fetch(url(),{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+S.apiKey},body:JSON.stringify({model:S.model,input:hist,stream:true}),signal:ctl.signal});
     started=1;
     if(!res.ok){const raw=await res.text().catch(()=>'');throw mk('请求失败（HTTP '+res.status+(res.statusText?' '+res.statusText:'')+'）',res.status,parse(raw))}
     let got=0,fin=0,other='';
@@ -268,12 +268,12 @@ async function gen(){
       const p=raw.slice(5).trim();if(p==='[DONE]'){fin=1;return}
       let o;try{o=JSON.parse(p)}catch(_){return}
       if(o&&o.error)throw mk('接口在输出过程中返回了错误',0,parse(o));
-      const ch=o&&o.choices&&o.choices[0];feed(ch&&ch.delta&&ch.delta.content);
+      if(o&&o.type==='response.output_text.delta')feed(o.delta);const ch=o&&o.choices&&o.choices[0];feed(ch&&ch.delta&&ch.delta.content);
     };
     if((res.headers.get('content-type')||'').includes('application/json')){
       const raw=await res.text();let o;try{o=JSON.parse(raw)}catch(_){}
       if(o&&o.error)throw mk('接口返回了错误',res.status,parse(o));
-      const ch=o&&o.choices&&o.choices[0];feed(ch&&(ch.message&&ch.message.content||ch.text));other=raw.slice(0,500);
+      feed(o&&o.output_text);const ch=o&&o.choices&&o.choices[0];feed(ch&&(ch.message&&ch.message.content||ch.text));other=raw.slice(0,500);
     }else{
       if(!res.body)throw new E('当前浏览器不支持流式读取','',['请换用最新版 Chrome / Edge / Safari / Firefox。']);
       const rd=res.body.getReader(),dec=new TextDecoder();let buf='';
