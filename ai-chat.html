@@ -122,7 +122,7 @@ textarea:focus,.field input:focus{outline:none;border-color:var(--accent);box-sh
     </div>
     <div class="field">
       <label for="fm">模型名</label>
-      <input id="fm" spellcheck="false" autocapitalize="off" placeholder="gpt-5">
+      <input id="fm" spellcheck="false" autocapitalize="off" placeholder="gpt-6.1-sol">
     </div>
     <p class="fe" id="fe"></p>
     <div class="sa">
@@ -139,7 +139,7 @@ textarea:focus,.field input:focus{outline:none;border-color:var(--accent);box-sh
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
-const D={baseUrl:'https://taotao.pvf.cc/api-proxy',apiKey:'',model:'gpt-5'},KEY='ai-chat-settings';
+const D={baseUrl:'https://taotao.pvf.cc/api-proxy',apiKey:'',model:'gpt-6.1-sol'},KEY='ai-chat-settings';
 const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n};
 const chat=$('chat'),list=$('list'),input=$('input'),sendBtn=$('send'),ov=$('ov');
 let S=load(),msgs=[],cur=null,conv=0;
