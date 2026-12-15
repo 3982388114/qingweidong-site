@@ -62,7 +62,7 @@ textarea{flex:1;min-width:0;resize:none;max-height:160px;padding:10px 14px;line-
 textarea:focus,.field input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(127,178,255,.18)}
 ::placeholder{color:#667082}
 .cin .btn{height:44px;min-width:64px}
-.hint{max-width:760px;margin:6px auto 0;font-size:12px;color:var(--muted);text-align:center}
+.att{max-width:760px;margin:0 auto 8px;display:flex;flex-wrap:wrap;gap:6px}.chip{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 8px;font-size:13px}.chip img{width:36px;height:36px;object-fit:cover;border-radius:6px}.chip button{background:none;border:0;color:var(--muted);font-size:15px;padding:0 2px}.uimg{max-width:220px;border-radius:10px;display:block;margin-top:6px}.hint{max-width:760px;margin:6px auto 0;font-size:12px;color:var(--muted);text-align:center}
 @media (pointer:coarse){.hint{display:none}}
 .ov{position:fixed;inset:0;z-index:20;background:rgba(6,8,12,.64);display:flex;align-items:flex-end;justify-content:center}
 .sheet{width:100%;max-width:480px;max-height:100%;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));animation:rise .2s ease-out}
@@ -96,11 +96,14 @@ textarea:focus,.field input:focus{outline:none;border-color:var(--accent);box-sh
     <div class="list" id="list"><div class="empty" id="empty"></div></div>
   </main>
   <footer class="composer">
+    <div class="att" id="att"></div>
     <div class="cin">
+      <button class="btn ghost" id="up" type="button" title="上传图片或文件">＋</button>
+      <input type="file" id="file" hidden multiple accept="image/*,.txt,.md,.json,.csv,.log,.py,.js,.ts,.html,.css,.java,.c,.cpp,.h,.sh,.xml,.yaml,.yml,.toml,.ini">
       <textarea id="input" rows="1" placeholder="输入消息…" aria-label="消息输入框"></textarea>
       <button class="btn primary" id="send" type="button">发送</button>
     </div>
-    <div class="hint">Enter 发送，Shift+Enter 换行</div>
+    <div class="hint">点 ＋ 上传图片/文本文件，Enter 发送</div>
   </footer>
 </div>
 
@@ -139,10 +142,10 @@ textarea:focus,.field input:focus{outline:none;border-color:var(--accent);box-sh
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
-const D={baseUrl:'https://taotao.pvf.cc/api-proxy',apiKey:'',model:'gpt-6.1-sol'},KEY='ai-chat-settings';
+const D={baseUrl:'https://taotao.pvf.cc/api-proxy',apiKey:'',model:'gpt-6.1-sol'},KEY='ai-chat-settings-v2';
 const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n};
 const chat=$('chat'),list=$('list'),input=$('input'),sendBtn=$('send'),ov=$('ov');
-let S=load(),msgs=[],cur=null,conv=0;
+let S=load(),msgs=[],cur=null,conv=0,atts=[];
 
 function load(){try{return{...D,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){return{...D}}}
 const url=()=>{const b=S.baseUrl.trim().replace(/\/+$/,'');return/\/responses$/i.test(b)?b:b+'/responses'};
@@ -223,12 +226,12 @@ function problem(){
 }
 
 /* ---------- 消息渲染 ---------- */
-function user(t){const r=el('div','row user');r.append(el('div','bubble',t));list.append(r)}
+function user(t,imgs){const r=el('div','row user'),b=el('div','bubble',t);(imgs||[]).forEach(u=>{const i=el('img','uimg');i.src=u;b.append(i)});r.append(b);list.append(r)}
 function ai(m){
-  const row=el('div','row ai'),b=el('div','bubble'),mdEl=el('div','md'),a=el('div','acts'),cp=el('button','lb','复制');
+  const row=el('div','row ai'),b=el('div','bubble'),mdEl=el('div','md'),a=el('div','acts'),cp=el('button','lb','复制'),dl=el('button','lb','下载文件');
   cp.type='button';
   cp.onclick=async()=>{cp.textContent=(await copy(m.content))?'已复制':'复制失败';setTimeout(()=>cp.textContent='复制',1500)};
-  b.append(mdEl);a.append(cp);row.append(b,a);list.append(row);
+  dl.type='button';dl.onclick=()=>{const blob=new Blob([m.content],{type:'text/markdown;charset=utf-8'});const a2=el('a');a2.href=URL.createObjectURL(blob);a2.download='ai-reply.md';a2.click();setTimeout(()=>URL.revokeObjectURL(a2.href),2000);toast('已下载 ai-reply.md')};b.append(mdEl);a.append(cp,dl);row.append(b,a);list.append(row);
   return{row,md:mdEl};
 }
 function err(e){
@@ -243,11 +246,44 @@ function err(e){
 /* ---------- 发送 / 流式生成 ---------- */
 function send(){
   if(cur)return;
-  const t=input.value.trim();if(!t)return;
+  const t=input.value.trim();if(!t&&!atts.length)return;
   const p=problem();if(p){err(p);openS();return}
-  msgs.push({role:'user',content:t});user(t);
+  const imgs=atts.filter(a=>a.kind==='img').map(a=>a.data);
+  const files=atts.filter(a=>a.kind==='txt');
+  let full=t;
+  files.forEach(f=>{full+=(full?'\n\n':'')+'【文件 '+f.name+'】\n'+f.data});
+  const parts=[];if(full)parts.push({type:'input_text',text:full});
+  imgs.forEach(u=>parts.push({type:'input_image',image_url:u}));
+  msgs.push({role:'user',content:parts.length>1||imgs.length?parts:(full||'（图片）')});
+  user(t||(files.length?'📄 '+files.map(f=>f.name).join('、'):''),imgs);
+  atts=[];paintAtt();
   input.value='';grow();sync();down();gen();
 }
+function paintAtt(){
+  const box=$('att');box.innerHTML='';
+  atts.forEach((a,i)=>{
+    const c=el('div','chip');
+    if(a.kind==='img'){const im=el('img');im.src=a.data;c.append(im)}
+    c.append(el('span','',a.name));
+    const x=el('button','','×');x.type='button';x.onclick=()=>{atts.splice(i,1);paintAtt()};
+    c.append(x);box.append(c);
+  });
+}
+$('up').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  for(const f of e.target.files){
+    if(f.type.startsWith('image/')){
+      if(f.size>8*1024*1024){toast('图片太大了，换一张 8MB 以内的');continue}
+      const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
+      atts.push({kind:'img',name:f.name,data});
+    }else{
+      if(f.size>512*1024){toast('文件太大了，只读 512KB 以内的文本');continue}
+      const data=await f.text();
+      atts.push({kind:'txt',name:f.name,data:data.slice(0,60000)});
+    }
+  }
+  e.target.value='';paintAtt();
+};
 async function gen(){
   const c=conv,m={role:'assistant',content:''};msgs.push(m);
   const u=ai(m);u.row.classList.add('live');paint(u,m,1);sync();down();
