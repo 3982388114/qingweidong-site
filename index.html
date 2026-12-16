@@ -1,157 +1,17 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Taotao — 个人网站</title>
-<meta name="description" content="Taotao的个人网站：记录技术学习、项目实践与生活思考，持续发布原创文章。">
-<link rel="canonical" href="https://taotao.pvf.cc/">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Taotao">
-<meta property="og:title" content="Taotao — 个人网站">
-<meta property="og:description" content="Taotao的个人网站：记录技术学习、项目实践与生活思考，持续发布原创文章。">
-<meta property="og:url" content="https://taotao.pvf.cc/">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Taotao — 个人网站">
-<meta name="twitter:description" content="Taotao的个人网站：记录技术学习、项目实践与生活思考，持续发布原创文章。">
-<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
-<link rel="stylesheet" href="/assets/css/style.css">
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "WebSite",
-      "name": "Taotao",
-      "url": "https://taotao.pvf.cc/",
-      "inLanguage": "zh-CN",
-      "description": "Taotao的个人网站：记录技术学习、项目实践与生活思考。"
-    },
-    {
-      "@type": "Person",
-      "name": "Taotao",
-      "url": "https://taotao.pvf.cc/about.html",
-      "description": "喜欢折腾技术，也喜欢抬头看星星，在这里记录学习和日常。"
-    }
-  ]
-}
-</script>
-</head>
-<body>
-<header class="site-header">
-  <div class="container nav">
-    <a class="logo" href="/index.html">Taotao</a>
-    <button class="nav-toggle" aria-label="打开菜单" aria-expanded="false"><span></span><span></span><span></span></button>
-    <ul class="nav-links">
-      <li><a href="/index.html">首页</a></li>
-      <li><a href="/blog.html" data-nav="blog">文章</a></li>
-      <li><a href="/projects.html">项目</a></li>
-      <li><a href="/about.html">关于</a></li>
-      <li><a href="/contact.html">联系</a></li>
-    </ul>
-  </div>
-</header>
-
-<main>
-  <section class="hero container reveal">
-    <p class="eyebrow">Personal Website</p>
-    <h1>Taotao</h1>
-    <p class="tagline">你好，欢迎来到我的个人网站。这里记录我的学习、项目和思考，慢慢写，长期更新。</p>
-    <div class="hero-actions">
-      <a class="btn btn-primary" href="/blog.html">读文章</a>
-      <a class="btn btn-ghost" href="/about.html">了解我</a>
-    </div>
-  </section>
-
-  <section class="section container reveal" aria-labelledby="video-title">
-    <div class="section-head">
-      <h2 id="video-title">视频</h2>
-      <p>一支 Claude 粉丝自制概念视频（非官方），43 秒。</p>
-    </div>
-    <video class="site-video" controls preload="metadata" playsinline poster="/assets/img/claude-promo-poster.jpg">
-      <source src="/assets/video/claude-fan-promo.mp4" type="video/mp4">
-    </video>
-  </section>
-
-  <section class="section container reveal" aria-labelledby="intro-title">
-    <div class="section-head">
-      <h2 id="intro-title">关于我</h2>
-    </div>
-    <p style="color:var(--text-dim);font-size:16px;line-height:1.7;max-width:760px">
-      我叫 Taotao，平时上班，业余时间爱折腾各种新工具。这个站是我的自留地，写学习笔记和项目记录，也写点日常。最近在每天学英语，也在慢慢研究投资。更完整的介绍见 <a href="/about.html">关于我</a> 页面。
-    </p>
-  </section>
-
-  <section class="section container reveal" aria-labelledby="latest-title">
-    <div class="section-head">
-      <h2 id="latest-title">最新文章</h2>
-      <p>最近发布的内容，全部原创。</p>
-    </div>
-    <div class="grid grid-3">
-      <article class="card">
-        <div class="meta"><time datetime="2026-12-07">2026-12-07</time><span class="badge">随笔</span></div>
-        <h3><a href="/posts/hello-world.html">你好，世界：这个网站为什么诞生</a></h3>
-        <p>第一篇文章，聊聊为什么要从零搭一个属于自己的网站，以及接下来想在这里写什么。</p>
-      </article>
-      <article class="card">
-        <div class="meta"><time datetime="2026-12-07">2026-12-07</time><span class="badge">技术</span></div>
-        <h3><a href="/posts/why-static-site.html">为什么我选择静态网站</a></h3>
-        <p>不需要服务器、不需要数据库，静态网站为什么更适合个人长期写作，以及它的取舍。</p>
-      </article>
-      <article class="card">
-        <div class="meta"><time datetime="2026-12-07">2026-12-07</time><span class="badge">学习</span></div>
-        <h3><a href="/posts/learning-notes.html">我的技术学习笔记方法</a></h3>
-        <p>怎么记笔记才能真正记住：从输入、整理到输出复盘，我现在用的这套简单流程。</p>
-      </article>
-    </div>
-    <p class="section-more"><a href="/blog.html">查看全部文章 →</a></p>
-  </section>
-
-  <section class="section container reveal" aria-labelledby="projects-title">
-    <div class="section-head">
-      <h2 id="projects-title">项目展示</h2>
-      <p>做过的东西，会持续补充。</p>
-    </div>
-    <div class="grid grid-3">
-      <article class="card">
-        <div class="project-visual" aria-hidden="true">PROJECT 01</div>
-        <h3>个人网站</h3>
-        <p>就是你正在看的这个网站：纯手写静态页面，部署在 Cloudflare Pages，零成本运行。</p>
-      </article>
-      <article class="card">
-        <div class="project-visual v2" aria-hidden="true">PROJECT 02</div>
-        <h3>AI 生图练习</h3>
-        <p>用 ComfyUI 加云端 GPU 生图，试过 FLUX 和 Qwen-Image 的工作流，纯属自己玩。</p>
-      </article>
-      <article class="card">
-        <div class="project-visual v3" aria-hidden="true">PROJECT 03</div>
-        <h3>每日英语打卡</h3>
-        <p>从零开始学英语，每天一节小课，单词加句子，慢慢攒。目标是能日常开口。</p>
-      </article>
-    </div>
-    <p class="section-more"><a href="/projects.html">查看全部项目 →</a></p>
-  </section>
-
-  <section class="section container reveal" aria-labelledby="contact-title">
-    <div class="section-head">
-      <h2 id="contact-title">联系我</h2>
-      <p>有想法想交流，或者只是打个招呼，都欢迎。</p>
-    </div>
-    <a class="btn btn-primary" href="/contact.html">前往联系页面</a>
-  </section>
-</main>
-
-<footer class="site-footer">
-  <div class="container footer-inner">
-    <span>© <span id="year">2026</span> Taotao · 本站为静态网站，无 Cookie 追踪</span>
-    <ul class="footer-links">
-      <li><a href="/blog.html">文章</a></li>
-      <li><a href="/projects.html">项目</a></li>
-      <li><a href="/about.html">关于</a></li>
-      <li><a href="/contact.html">联系</a></li>
-    </ul>
-  </div>
-</footer>
-<script src="/assets/js/main.js"></script>
-</body>
-</html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1U 开卡，不用 KYC！Wovia 四张 U 卡怎么选？小白入门教程</title>
+<meta name="description" content="Wovia U卡入门教程：四张卡怎么选，注册开卡到消费全流程。">
+<style>
+body{margin:0;background:#0f1115;color:#e8eaf0;font:16px/1.8 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:28px;line-height:1.4} h2{font-size:21px;margin-top:36px;color:#7fb2ff} h3{font-size:18px;margin-top:28px}
+p{margin:14px 0} a{color:#7fb2ff;word-break:break-all}
+.cta{display:block;text-align:center;background:#7fb2ff;color:#0b1424;font-weight:700;padding:14px;border-radius:12px;text-decoration:none;margin:28px 0}
+</style></head><body><main>
+<h1>1U 开卡，不用 KYC！Wovia 四张 U 卡怎么选？小白入门教程</h1>
+<a class="cta" href="https://app.wovia.global/?ref=4czVJOI6D7" target="_blank" rel="noopener">Wovia 注册链接（邀请码 4czVJOI6D7）</a>
+<p>想订阅 ChatGPT、Claude，结果卡在付款这一步；想办一张自己的 U 卡，又不想准备身份证、护照和海外地址材料。</p><p>今天给大家介绍的 Wovia，主打的就是低门槛开卡。<br>按照目前提供的卡片资料，开卡费只要 1U，不需要 KYC，四张卡都支持微信、支付宝、Apple Pay 和 Google Pay。</p><p>不过，四张卡的用途并不一样，尤其是想订阅 AI 的朋友，别选错卡段。</p><p>这篇文章分成两部分：先讲优势和选卡，再讲注册、开卡到消费的操作流程。</p><h2>一、Wovia 有哪些优势？先说这四张卡的共同优势<br>第一，开卡费低，1U 就能开一张</h2><p>如果你只是想先尝试一下海外支付，不用一上来就承担几十 U 的开卡费。</p><p>但这里有一个需要提前说清楚的地方：<br>开卡费是 1U，首次必须充值至少 10U，才能激活卡片<br>。<br>这 10U 是充值到卡里的余额，激活后可以直接用于消费，不是额外的开卡费</p><p>简单理解：1U 用来开卡，至少 10U 用来充值激活，充值手续费另计。1U 也不是全部使用成本，卡片另有月费及交易相关费用，办理前记得查看页面规则。</p><p>第二，不需要 KYC，不用上传身份材料<br>根据目前确认的发行商资料，四个卡段都支持中国大陆用户办理，不需要上传身份证、护照或海外地址证明，也不需要海外手机号。<br>对于没有海外证件、又不想准备一堆材料的朋友来说，办理步骤比较省事。</p><p>第三，有专门适合 AI 订阅的卡<br>如果你办卡主要是为了支付 ChatGPT、Claude 等 AI 服务，重点看这两张：<br>香港 AI 广告卡：44135829<br>美国 AI 电商卡：532113</p><p>第四，不用下载软件，网页就能注册和办理<br>直接在浏览器打开网站，就可以注册、查看卡片和办理，后续也能在网页管理余额和卡片，不必先安装 App。<br>想跟着教程操作，可以通过我的专属链接进入👇<br>Wovia 注册链接：<br><a href="https://app.wovia.global/?ref=4czVJOI6D7" target="_blank" rel="noopener">https://app.wovia.global/?ref=4czVJOI6D7</a><br>邀请码：4czVJOI6D7<br>先了解清楚，再决定办哪张。</p><p>第五，四张卡各有定位，按自己的用途选<br>有人主要订阅 AI，有人需要广告投放、跨境电商，也有人更在意日常支付。<br>Wovia 提供四种卡段，不必所有人都选同一张。四张卡都支持微信、支付宝、Apple Pay 和 Google Pay，但其他商户的支持范围有区别。<br>下面我会分别讲清楚。</p><p>第六，可以同时开多张卡，把不同用途分开<br>比如一张专门用于 AI 订阅，另一张用于日常消费或者海外业务，预算和账单更容易分开管理。<br>平台 FAQ 目前说明，每个卡段最多持有一张卡，可以按需求选择不同卡段。</p><h2>二、四张卡的区别是什么 怎么选？<br>香港 AI 广告卡：我个人最推荐的一张<br>卡段：44135829｜Visa｜香港<br>如果你和我一样，主要是为了订阅 AI，我会优先推荐这张。</h2><p>按照目前整理的支持资料，它覆盖 ChatGPT、Claude、OpenAI、Gemini 等 AI 场景，也兼顾软件订阅、广告投放和海外电商。</p><p>它的用途不止 AI，还包括：<br>微信、支付宝、Apple Pay、Google Pay；<br>Amazon、Shopify、eBay 等电商平台；<br>Agoda、Airbnb、Booking 等出行预订；<br>Figma、Adobe、Zoom、GoDaddy 等工具与服务。<br>对既用 AI、又会购买其他海外软件的人来说，这张卡的适用范围比较贴合需求。</p><p>但它不是所有平台都能刷的万能卡。当前支持矩阵中，Midjourney、PayPal 等并未列为支持，办卡前还是要看自己的目标平台。</p><p>美国 AI 电商卡：AI 订阅加跨境电商，可以看这张<br>卡段：532113｜Mastercard｜美国<br>这张卡的网站链接：可可鸭 U卡指南 · 资料、成本与真实评价</p><p>这张同样支持 ChatGPT、Claude、OpenAI、Gemini 等 AI 场景，也支持微信、支付宝、Apple Pay 和 Google Pay。</p><p>它的定位更偏向 AI 工具、广告投放和跨境电商。<br>如果你除了订阅 AI，还需要支付 Amazon、Shopify、Temu、AliExpress、eBay 等平台的订单或服务，可以把它放进备选。</p><p>它与香港 AI 广告卡有不少重合用途，但卡组织、发行地区和支持范围不同。目前资料没有为它列出与香港 AI 广告卡同样的航旅、软件云服务支持范围，不能把两张当成完全一样的产品。</p><p>我的选卡思路是：主要订阅 AI 和软件工具，优先了解香港卡；偏 AI 加电商、广告业务，再比较这张美国卡。</p><p>香港数字商务卡：更适合电商、商务出行和应用服务<br>卡段：49387513｜Visa｜香港<br>这张卡更偏向商务支出，支持跨境电商、航旅预订和部分应用服务，也支持四种常用支付方式。</p><p>按当前资料，可以重点关注这些场景：<br>Amazon、Shopify、AliExpress、eBay 等电商平台；<br>Agoda、Airbnb、Booking 等预订平台；<br>Figma、Adobe、Zoom、GoDaddy 等服务。<br>如果你主要处理海外业务支出，而不是订阅 AI，可以了解这张。</p><p>它目前不支持资料中列出的 ChatGPT、Claude 等 AI 订阅，别因为同样是香港卡就选错。</p><p>另外，支持航旅预订，不代表所有押金、预授权或现场验卡场景都适用。这类交易最好提前向商户和客服确认。</p><p>美国广告消费卡：偏日常支付、手机钱包和部分电商<br>卡段：536708｜Mastercard｜美国<br>如果你更在意日常消费、手机钱包，以及 PayPal 等支付场景，可以重点了解这张。</p><p>除了微信、支付宝、Apple Pay、Google Pay，目前资料还列出了 PayPal、Alipay HK，以及 Amazon、Temu、Shein、eBay、Walmart、Lazada、Grab、Foodpanda 等平台。</p><p>它和两张 AI 卡的区别很明确：定位偏消费，不是用来订阅 ChatGPT、Claude 的卡。</p><p>也提醒一句：支持绑定某种支付工具，不代表所有商户、所有交易类型都能成功。实际使用仍受账户地区、商户规则及风控影响。</p><h2>三、从注册到消费，怎么开出自己的第一张卡？<br>1. 注册账号<br>打开<a href="https://app.wovia.global/?ref=4czVJOI6D7" target="_blank" rel="noopener">https://app.wovia.global/?ref=4czVJOI6D7</a>，按照页面提示完成注册。<br>邀请码：4czVJOI6D7<br>2.从链上转U（第一次建议转11U 先开一个卡）</h2><p>3. 选择卡片<br>进入卡台后，先按自己的用途选择场景，再核对卡片名称和完整卡段。</p><p>如果主要是为了订阅 AI，我建议先看香港 AI 广告卡 44135829。不要只看卡面颜色，四张卡的外观比较接近，要确认选中的是自己需要的卡段。</p><p>4. 点击立即开卡</p><p>5.点击立即激活</p><p>6.支付11USD（1U开卡费 10U激活 这 10U 会成为卡内可消费余额，激活后可以直接用于支持的订阅或消费场景，不是额外收走的激活费。）</p><p>7.设置资金密码</p><p>8.邮箱验证</p><p>9.输入资金密码</p><p>10.等待开卡（一般30s）</p><p>11.成功激活</p><p>12. 绑定支付工具，或进行第一笔订阅（我这里以支付宝举例）</p><p>卡片开通后，可以根据自己的需求，尝试绑定微信、支付宝、Apple Pay、Google Pay，或者到目标商户完成付款。</p><p>13. 最后核对实际扣费<br>完成第一笔消费后，再对一下总充值额、开卡及其他扣费、消费金额和剩余余额。</p><p>这样才能知道自己实际花了多少钱，而不只是看到了一个“支付成功”。</p><h2>最后说一下，我会怎么选</h2><p>如果主要是为了订阅 AI，我个人最推荐香港 AI 广告卡 44135829。</p><p>它的定位比较贴合我的需求，除了 AI，也兼顾不少海外软件和服务。美国 AI 电商卡可以作为另一种选择；另外两张，则更适合商务或日常消费需求。</p><p>不过，选卡还是要看你自己准备付什么。先确认目标商户、小额尝试，再决定长期使用，不用一上来就开满四张、充入很多资金</p><p>需要办理 Wovia 的朋友，走我的注册链接有优惠：<a href="https://app.wovia.global/?ref=4czVJOI6D7" target="_blank" rel="noopener">https://app.wovia.global/?ref=4czVJOI6D7</a></p><p>邀请码：4czVJOI6D7</p>
+<a class="cta" href="https://app.wovia.global/?ref=4czVJOI6D7" target="_blank" rel="noopener">点这里注册 Wovia（邀请码 4czVJOI6D7）</a>
+</main></body></html>
