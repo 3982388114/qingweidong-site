@@ -1061,19 +1061,18 @@
     ];
 
     const BRAND_ORDER = ["ChatGPT", "Claude", "Gemini", "SuperGrok"];
-    const ADMIN_PASSWORD = "admin123";
-    const STORAGE_KEYS = {
-      catalog: "taotao_catalog_v1",
-      orders: "taotao_orders_v1",
-      settings: "taotao_settings_v1"
-    };
-
+        
     const DEFAULT_SETTINGS = {
-      announcement: "下单后人工处理，通常 10 分钟内完成开通；高峰期会顺延。"
+      announcement: "下单后人工处理，通常 10 分钟内完成开通；高峰期会顺延。",
+      wechatQr: "",
+      alipayQr: ""
     };
 
-    let catalog = loadCatalog();
-    let settings = loadSettings();
+    let catalog = PRODUCT_CONFIG.map((p) => ({ ...p }));
+    let settings = { ...DEFAULT_SETTINGS };
+    let adminOrders = [];
+    let currentOrder = null;
+    let adminToken = sessionStorage.getItem("taotao_admin_token") || "";
     let activeBrandIndex = 0;
     let brandProductSelection = {};
     let currentView = "home";
@@ -1090,54 +1089,28 @@
       if (first) brandProductSelection[brand] = first.id;
     });
 
-    function readStorage(key, fallback) {
+    async function api(path, options = {}) {
+      const headers = { "content-type": "application/json", ...(options.headers || {}) };
+      if (adminToken) headers.authorization = `Bearer ${adminToken}`;
+      const res = await fetch(path, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) throw new Error(data.error || `请求失败 (${res.status})`);
+      return data;
+    }
+
+    async function loadShop() {
       try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : fallback;
+        const data = await api("/api/products");
+        if (Array.isArray(data.products) && data.products.length) catalog = data.products;
+        if (data.settings) settings = { ...DEFAULT_SETTINGS, ...data.settings };
+        BRAND_ORDER.forEach((brand) => {
+          const first = catalog.find((p) => p.brand === brand && p.active) || catalog.find((p) => p.brand === brand);
+          if (first && !catalog.some((p) => p.id === brandProductSelection[brand] && p.active)) brandProductSelection[brand] = first.id;
+        });
+        if (currentView === "home") renderHome();
       } catch (error) {
-        return fallback;
+        showToast(error.message || "商品加载失败");
       }
-    }
-
-    function writeStorage(key, value) {
-      try {
-        localStorage.setItem(key, JSON.stringify(value));
-      } catch (error) {
-        showToast("浏览器未允许本地存储，刷新后数据可能丢失");
-      }
-    }
-
-    function loadCatalog() {
-      const saved = readStorage(STORAGE_KEYS.catalog, {});
-      return PRODUCT_CONFIG.map((product) => ({
-        ...product,
-        ...(saved[product.id] || {})
-      }));
-    }
-
-    function loadSettings() {
-      return { ...DEFAULT_SETTINGS, ...readStorage(STORAGE_KEYS.settings, {}) };
-    }
-
-    function getOrders() {
-      const orders = readStorage(STORAGE_KEYS.orders, []);
-      return Array.isArray(orders) ? orders : [];
-    }
-
-    function saveOrders(orders) {
-      writeStorage(STORAGE_KEYS.orders, orders);
-    }
-
-    function saveCatalog() {
-      const stored = {};
-      catalog.forEach((product) => {
-        stored[product.id] = { price: Number(product.price), active: Boolean(product.active) };
-      });
-      writeStorage(STORAGE_KEYS.catalog, stored);
-    }
-
-    function saveSettings() {
-      writeStorage(STORAGE_KEYS.settings, settings);
     }
 
     function escapeHTML(value) {
@@ -1582,24 +1555,9 @@
       document.getElementById("backHomeButton")?.addEventListener("click", () => setView("home"));
     }
 
-    function makeOrderNo() {
-      const now = new Date();
-      const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((value) => String(value).padStart(2, "0")).join("");
-      let random = "";
-      if (window.crypto?.getRandomValues) {
-        const values = new Uint32Array(12);
-        window.crypto.getRandomValues(values);
-        random = Array.from(values, (value) => "0123456789ABCDEFGHJKLMNPQRSTUVWXYZ"[value % 32]).join("");
-      } else {
-        random = Array.from({ length: 12 }, () => "0123456789ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 32)]).join("");
-      }
-      return `${date}${random}`;
-    }
-
-    function submitCheckout(event) {
+    async function submitCheckout(event) {
       event.preventDefault();
-      const form = event.currentTarget;
-      const formData = new FormData(form);
+      const formData = new FormData(event.currentTarget);
       const email = String(formData.get("email") || "").trim();
       const contact = String(formData.get("contact") || "").trim();
       const remark = String(formData.get("remark") || "").trim();
@@ -1609,31 +1567,22 @@
         errorElement.classList.add("is-visible");
         return;
       }
-      const product = getActiveProduct();
-      const order = {
-        id: makeOrderNo(),
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        productId: product.id,
-        productName: `${product.brand} · ${product.tier}`,
-        brand: product.brand,
-        tier: product.tier,
-        price: Number(product.price),
-        email,
-        contact,
-        remark,
-        status: "待付款",
-        cardKey: ""
-      };
-      const orders = getOrders();
-      orders.unshift(order);
-      saveOrders(orders);
-      currentOrderId = order.id;
-      setView("payment");
+      try {
+        const data = await api("/api/orders", {
+          method: "POST",
+          body: JSON.stringify({ productId: getActiveProduct().id, email, contact, remark })
+        });
+        currentOrder = { ...data.order, contact };
+        currentOrderId = data.order.id;
+        setView("payment");
+      } catch (error) {
+        errorElement.textContent = error.message;
+        errorElement.classList.add("is-visible");
+      }
     }
 
     function getCurrentOrder() {
-      return getOrders().find((order) => order.id === currentOrderId);
+      return currentOrder && currentOrder.id === currentOrderId ? currentOrder : null;
     }
 
     function renderPayment() {
@@ -1648,8 +1597,7 @@
           <section class="payment-card">
             <div class="payment-topline"><div><div class="field-label">应付金额</div><div class="payment-amount">${formatPrice(order.price)}</div><div class="selected-summary-sub">${escapeHTML(order.productName)}</div></div><div class="order-badge">订单号<strong>${escapeHTML(order.id)}</strong></div></div>
             ${order.status === "已付款待确认" ? `<div class="payment-state">已收到你的付款反馈，当前状态为“已付款待确认”。店主确认后会录入卡密。</div>` : ""}
-            <div class="qr-grid"><div class="qr-box"><div class="qr-label"><div class="qr-icon">WECHAT</div><strong>微信收款码</strong><span>待上传收款码</span></div></div><div class="qr-box"><div class="qr-label"><div class="qr-icon">ALIPAY</div><strong>支付宝收款码</strong><span>待上传收款码</span></div></div></div>
-            <div class="payment-note"><strong>付款备注：</strong>请在转账备注中填写订单号 <strong>${escapeHTML(order.id)}</strong>，方便快速核对。本站不接入真实支付接口，请人工转账后反馈。</div>
+            <div class="qr-grid"><div class="qr-box">${settings.wechatQr ? `<img src="${escapeHTML(settings.wechatQr)}" alt="微信收款码" style="max-width:100%;border-radius:12px" />` : `<div class="qr-label"><div class="qr-icon">WECHAT</div><strong>微信收款码</strong><span>待上传收款码</span></div>`}</div><div class="qr-box">${settings.alipayQr ? `<img src="${escapeHTML(settings.alipayQr)}" alt="支付宝收款码" style="max-width:100%;border-radius:12px" />` : `<div class="qr-label"><div class="qr-icon">ALIPAY</div><strong>支付宝收款码</strong><span>待上传收款码</span></div>`}</div></div><div class="payment-note"><strong>付款备注：</strong>请在转账备注中填写订单号 <strong>${escapeHTML(order.id)}</strong>，方便快速核对。本站不接入真实支付接口，请人工转账后反馈。</div>
             <div class="form-actions"><button class="primary-button" type="button" id="paidButton" ${order.status === "已付款待确认" ? "disabled" : ""}>${order.status === "已付款待确认" ? "已提交付款反馈" : "我已付款"}</button><button class="secondary-button" type="button" id="queryFromPayment">查询订单</button></div>
             ${supportNote()}
           </section>
@@ -1658,15 +1606,17 @@
       document.getElementById("queryFromPayment")?.addEventListener("click", () => setView("query"));
     }
 
-    function markAsPaid() {
-      const orders = getOrders();
-      const order = orders.find((item) => item.id === currentOrderId);
-      if (!order || order.status === "已付款待确认") return;
-      order.status = "已付款待确认";
-      order.updatedAt = new Date().toISOString();
-      saveOrders(orders);
-      renderPayment();
-      showToast("已提交付款反馈，请等待确认");
+    async function markAsPaid() {
+      if (!currentOrder || currentOrder.status === "已付款待确认") return;
+      try {
+        const data = await api("/api/orders/paid", {
+          method: "POST",
+          body: JSON.stringify({ orderId: currentOrder.id, contact: currentOrder.contact })
+        });
+        currentOrder = { ...data.order, contact: currentOrder.contact };
+        renderPayment();
+        showToast("已提交付款反馈，请等待确认");
+      } catch (error) { showToast(error.message); }
     }
 
     function renderQuery(result = null, message = "") {
@@ -1693,18 +1643,27 @@
       return `<div class="status-card"><div class="status-row"><span>订单号</span><strong class="status-value">${escapeHTML(order.id)}</strong></div><div class="status-row"><span>商品</span><strong class="status-value">${escapeHTML(order.productName)}</strong></div><div class="status-row"><span>金额</span><strong class="status-value">${formatPrice(order.price)}</strong></div><div class="status-row"><span>状态</span><strong class="status-value"><span class="status-pill ${getStatusClass(order.status)}">${escapeHTML(order.status)}</span></strong></div>${cardKey}<div class="status-row"><span>更新时间</span><strong class="status-value">${formatDate(order.updatedAt || order.createdAt)}</strong></div></div>`;
     }
 
-    function submitQuery(event) {
+    async function submitQuery(event) {
       event.preventDefault();
       const formData = new FormData(event.currentTarget);
       const orderId = String(formData.get("orderId") || "").trim().toUpperCase();
-      const contact = normalize(formData.get("contact"));
-      const order = getOrders().find((item) => item.id.toUpperCase() === orderId && normalize(item.contact) === contact);
-      if (!order) {
-        renderQuery(null, "未找到匹配订单，请核对订单号和联系方式。 ");
-        return;
+      const contact = String(formData.get("contact") || "").trim();
+      try {
+        const data = await api("/api/orders/query", {
+          method: "POST",
+          body: JSON.stringify({ orderId, contact })
+        });
+        currentOrder = { ...data.order, contact };
+        currentOrderId = data.order.id;
+        renderQuery(data.order);
+      } catch (error) {
+        renderQuery(null, error.message);
       }
-      currentOrderId = order.id;
-      renderQuery(order);
+    }
+
+    async function refreshAdminOrders() {
+      const data = await api("/api/admin/orders");
+      adminOrders = data.orders || [];
     }
 
     function renderAdmin() {
@@ -1712,13 +1671,13 @@
         renderAdminLogin();
         return;
       }
-      const orders = getOrders();
+      const orders = adminOrders;
       const paidCount = orders.filter((order) => order.status === "已付款待确认").length;
       const shippedCount = orders.filter((order) => order.status === "已发货").length;
       const revenue = orders.filter((order) => order.status !== "已关闭").reduce((total, order) => total + Number(order.price || 0), 0);
       document.getElementById("app").innerHTML = `
         <div class="page-shell">
-          <div class="admin-head"><div><p class="eyebrow">涛涛 AI 低价代充 / 店主后台</p><h1>店主后台</h1><p>本地演示后台 · 所有数据保存在当前浏览器 localStorage</p></div><button class="secondary-button" type="button" id="adminLogout">退出后台</button></div>
+          <div class="admin-head"><div><p class="eyebrow">涛涛 AI 低价代充 / 店主后台</p><h1>店主后台</h1><p>订单与商品数据保存在服务器（Cloudflare KV）</p></div><button class="secondary-button" type="button" id="adminLogout">退出后台</button></div>
           <div class="admin-stats"><div class="stat-box"><span>订单总数</span><strong>${orders.length}</strong></div><div class="stat-box"><span>待确认</span><strong>${paidCount}</strong></div><div class="stat-box"><span>已发货</span><strong>${shippedCount}</strong></div><div class="stat-box"><span>订单金额</span><strong>${formatPrice(revenue)}</strong></div></div>
           <div class="admin-tabs"><button class="admin-tab ${adminTab === "orders" ? "is-active" : ""}" type="button" data-admin-tab="orders">订单管理</button><button class="admin-tab ${adminTab === "products" ? "is-active" : ""}" type="button" data-admin-tab="products">商品价格 / 上下架</button><button class="admin-tab ${adminTab === "settings" ? "is-active" : ""}" type="button" data-admin-tab="settings">公告设置</button></div>
           ${adminTab === "orders" ? adminOrdersMarkup(orders) : adminTab === "products" ? adminProductsMarkup() : adminSettingsMarkup()}
@@ -1730,28 +1689,33 @@
       document.getElementById("app").innerHTML = `
         <div class="page-shell">
           <div class="page-heading"><p class="eyebrow">涛涛 AI 低价代充 / 店主后台</p><h1>店主后台</h1><p>用于处理订单、录入卡密、管理商品和公告。</p></div>
-          <form class="form-card admin-login" id="adminLoginForm"><h2>输入后台密码</h2><div class="admin-note">演示默认密码：<strong>admin123</strong>。如需修改，请在 index.html 的 JS 配置中修改 ADMIN_PASSWORD。</div><label class="form-field"><span class="field-label">后台密码</span><input type="password" name="password" autocomplete="current-password" required /></label><div class="form-error" id="adminError"></div><div class="form-actions"><button class="primary-button" type="submit">进入后台</button><button class="secondary-button" type="button" id="adminBackButton">返回首页</button></div></form>
+          <form class="form-card admin-login" id="adminLoginForm"><h2>输入后台密码</h2><div class="admin-note">默认密码 admin123，请在 Cloudflare Pages 环境变量 ADMIN_PASSWORD 中改掉（见 DEPLOY-NOTES.md）。</div><label class="form-field"><span class="field-label">后台密码</span><input type="password" name="password" autocomplete="current-password" required /></label><div class="form-error" id="adminError"></div><div class="form-actions"><button class="primary-button" type="submit">进入后台</button><button class="secondary-button" type="button" id="adminBackButton">返回首页</button></div></form>
         </div>`;
-      document.getElementById("adminLoginForm")?.addEventListener("submit", (event) => {
+      document.getElementById("adminLoginForm")?.addEventListener("submit", async (event) => {
         event.preventDefault();
         const password = new FormData(event.currentTarget).get("password");
-        if (password !== ADMIN_PASSWORD) {
-          const error = document.getElementById("adminError");
-          error.textContent = "密码不正确。";
-          error.classList.add("is-visible");
-          return;
+        try {
+          const data = await api("/api/admin/login", { method: "POST", body: JSON.stringify({ password }) });
+          adminToken = data.token;
+          sessionStorage.setItem("taotao_admin_token", adminToken);
+          adminLoggedIn = true;
+          adminTab = "orders";
+          await refreshAdminOrders();
+          await loadShop();
+          renderAdmin();
+          showToast("已进入店主后台");
+        } catch (error) {
+          const el = document.getElementById("adminError");
+          el.textContent = error.message;
+          el.classList.add("is-visible");
         }
-        adminLoggedIn = true;
-        adminTab = "orders";
-        renderAdmin();
-        showToast("已进入店主后台");
       });
       document.getElementById("adminBackButton")?.addEventListener("click", () => setView("home"));
     }
 
     function adminOrdersMarkup(orders) {
       const sortedOrders = [...orders].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-      return `<section class="admin-panel"><div class="admin-panel-heading"><div><h2>订单列表</h2><p>可改状态、录入卡密，保存后用户查单页立即同步。</p></div></div>${sortedOrders.length ? `<div class="order-list">${sortedOrders.map(adminOrderMarkup).join("")}</div>` : `<div class="empty-state">还没有订单。</div>`}</section>`;
+      return `<section class="admin-panel"><div class="admin-panel-heading"><div><h2>订单列表</h2><p>可改状态、录入卡密，保存后买家查单立即同步。</p></div></div>${sortedOrders.length ? `<div class="order-list">${sortedOrders.map(adminOrderMarkup).join("")}</div>` : `<div class="empty-state">还没有订单。</div>`}</section>`;
     }
 
     function adminOrderMarkup(order) {
@@ -1760,62 +1724,74 @@
     }
 
     function adminProductsMarkup() {
-      return `<section class="admin-panel"><div class="admin-panel-heading"><div><h2>商品管理</h2><p>价格默认来自 JS 配置，后台修改会保存到本地浏览器。</p></div></div><div class="product-admin-list">${catalog.map((product) => `<article class="product-admin-item"><div class="product-admin-top"><div><div class="product-admin-name">${escapeHTML(product.brand)} · ${escapeHTML(product.tier)}</div><div class="product-admin-code">${escapeHTML(product.id)}</div></div><span class="status-pill ${product.active ? "is-green" : "is-red"}">${product.active ? "已上架" : "已下架"}</span></div><div class="product-admin-fields"><input class="admin-input" type="number" min="0" step="1" data-product-price="${escapeHTML(product.id)}" value="${Number(product.price)}" aria-label="${escapeHTML(product.tier)}价格" /><label class="check-line"><input type="checkbox" data-product-active="${escapeHTML(product.id)}" ${product.active ? "checked" : ""} /> 上架</label></div></article>`).join("")}</div><div class="form-actions"><button class="primary-button" type="button" id="saveProducts">保存商品设置</button></div></section>`;
+      return `<section class="admin-panel"><div class="admin-panel-heading"><div><h2>商品管理</h2><p>后台改价/上下架保存到服务器，买家刷新即生效。</p></div></div><div class="product-admin-list">${catalog.map((product) => `<article class="product-admin-item"><div class="product-admin-top"><div><div class="product-admin-name">${escapeHTML(product.brand)} · ${escapeHTML(product.tier)}</div><div class="product-admin-code">${escapeHTML(product.id)}</div></div><span class="status-pill ${product.active ? "is-green" : "is-red"}">${product.active ? "已上架" : "已下架"}</span></div><div class="product-admin-fields"><input class="admin-input" type="number" min="0" step="1" data-product-price="${escapeHTML(product.id)}" value="${Number(product.price)}" aria-label="${escapeHTML(product.tier)}价格" /><label class="check-line"><input type="checkbox" data-product-active="${escapeHTML(product.id)}" ${product.active ? "checked" : ""} /> 上架</label></div></article>`).join("")}</div><div class="form-actions"><button class="primary-button" type="button" id="saveProducts">保存商品设置</button></div></section>`;
     }
 
     function adminSettingsMarkup() {
-      return `<section class="admin-panel"><div class="admin-panel-heading"><div><h2>首页公告</h2><p>公告会显示在首页顶部，留空即可隐藏。</p></div></div><div class="settings-form"><textarea id="announcementInput" placeholder="输入首页公告">${escapeHTML(settings.announcement)}</textarea><div class="form-actions"><button class="primary-button" type="button" id="saveAnnouncement">保存公告</button></div></div></section>`;
+      return `<section class="admin-panel"><div class="admin-panel-heading"><div><h2>公告与收款码</h2><p>公告显示在首页顶部；收款码填图片链接，付款页会展示。</p></div></div><div class="settings-form"><textarea id="announcementInput" placeholder="输入首页公告">${escapeHTML(settings.announcement)}</textarea><label class="form-field"><span class="field-label">微信收款码图片链接</span><input type="text" id="wechatQrInput" placeholder="https://…/wechat.png" value="${escapeHTML(settings.wechatQr || "")}" /></label><label class="form-field"><span class="field-label">支付宝收款码图片链接</span><input type="text" id="alipayQrInput" placeholder="https://…/alipay.png" value="${escapeHTML(settings.alipayQr || "")}" /></label><div class="form-actions"><button class="primary-button" type="button" id="saveAnnouncement">保存公告</button></div></div></section>`;
     }
 
     function bindAdminEvents() {
       document.getElementById("adminLogout")?.addEventListener("click", () => {
         adminLoggedIn = false;
+        adminToken = "";
+        sessionStorage.removeItem("taotao_admin_token");
         setView("home");
       });
       document.querySelectorAll("[data-admin-tab]").forEach((button) => {
         button.addEventListener("click", () => {
           adminTab = button.dataset.adminTab;
-          renderAdmin();
+          if (adminTab === "orders") refreshAdminOrders().then(renderAdmin).catch((e) => showToast(e.message));
+          else renderAdmin();
         });
       });
       document.querySelectorAll("[data-save-order]").forEach((button) => {
         button.addEventListener("click", () => saveAdminOrder(button.dataset.saveOrder));
       });
       document.getElementById("saveProducts")?.addEventListener("click", saveAdminProducts);
-      document.getElementById("saveAnnouncement")?.addEventListener("click", () => {
-        settings.announcement = document.getElementById("announcementInput").value.trim();
-        saveSettings();
-        showToast("公告已保存");
-        renderAdmin();
+      document.getElementById("saveAnnouncement")?.addEventListener("click", async () => {
+        try {
+          const data = await api("/api/admin/settings", {
+            method: "POST",
+            body: JSON.stringify({
+              announcement: document.getElementById("announcementInput").value.trim(),
+              wechatQr: document.getElementById("wechatQrInput").value.trim(),
+              alipayQr: document.getElementById("alipayQrInput").value.trim()
+            })
+          });
+          settings = { ...DEFAULT_SETTINGS, ...data.settings };
+          showToast("设置已保存");
+          renderAdmin();
+        } catch (error) { showToast(error.message); }
       });
     }
 
-    function saveAdminOrder(orderId) {
-      const orders = getOrders();
-      const order = orders.find((item) => item.id === orderId);
-      if (!order) return;
+    async function saveAdminOrder(orderId) {
       const statusInput = document.querySelector(`[data-order-status="${CSS.escape(orderId)}"]`);
       const keyInput = document.querySelector(`[data-order-key="${CSS.escape(orderId)}"]`);
-      order.status = statusInput?.value || order.status;
-      order.cardKey = keyInput?.value.trim() || "";
-      if (order.cardKey && order.status === "已确认待发货") order.status = "已发货";
-      order.updatedAt = new Date().toISOString();
-      saveOrders(orders);
-      showToast("订单已保存");
-      renderAdmin();
+      try {
+        await api("/api/admin/orders/update", {
+          method: "POST",
+          body: JSON.stringify({ id: orderId, status: statusInput?.value, cardKey: keyInput?.value.trim() || "" })
+        });
+        await refreshAdminOrders();
+        showToast("订单已保存");
+        renderAdmin();
+      } catch (error) { showToast(error.message); }
     }
 
-    function saveAdminProducts() {
-      catalog.forEach((product) => {
+    async function saveAdminProducts() {
+      const products = catalog.map((product) => {
         const priceInput = document.querySelector(`[data-product-price="${CSS.escape(product.id)}"]`);
         const activeInput = document.querySelector(`[data-product-active="${CSS.escape(product.id)}"]`);
-        const nextPrice = Number(priceInput?.value);
-        if (Number.isFinite(nextPrice) && nextPrice >= 0) product.price = nextPrice;
-        product.active = Boolean(activeInput?.checked);
+        return { id: product.id, price: Number(priceInput?.value), active: Boolean(activeInput?.checked) };
       });
-      saveCatalog();
-      showToast("商品设置已保存");
-      renderAdmin();
+      try {
+        const data = await api("/api/admin/products", { method: "POST", body: JSON.stringify({ products }) });
+        catalog = data.products;
+        showToast("商品设置已保存");
+        renderAdmin();
+      } catch (error) { showToast(error.message); }
     }
 
     document.querySelectorAll("[data-view]").forEach((element) => {
@@ -1827,6 +1803,7 @@
 
     renderHome();
     startCarousel();
+    loadShop();
   </script>
 </body>
 </html>
