@@ -112,7 +112,7 @@ export async function handleApi(request, env) {
     const order = {
       id: makeOrderNo(), createdAt: now, updatedAt: now,
       productId: product.id, productName: `${product.brand} · ${product.tier}`,
-      brand: product.brand, tier: product.tier, price: Number(product.price),
+      brand: product.brand, tier: product.tier, price: Math.round((Number(product.price) + (1 + Math.floor(Math.random()*99))/100) * 100) / 100,
       email, contact, remark, status: "待付款", cardKey: ""
     };
     await saveOrder(kv, order);
@@ -143,6 +143,42 @@ export async function handleApi(request, env) {
       await saveOrder(kv, order);
     }
     return json({ ok: true, order: publicOrder(order) });
+  }
+
+
+  // V免签监控回调：GET /api/vmq/appHeart 与 /api/vmq/appPush
+  if ((path === "/api/vmq/appHeart" || path === "/api/vmq/appPush") && method === "GET") {
+    const key = env.VMQ_KEY || "";
+    if (!key) return json({ ok: false, error: "VMQ_KEY 未配置" }, 503);
+    const t = url.searchParams.get("t") || "";
+    const sign = (url.searchParams.get("sign") || "").toLowerCase();
+    const md5 = async (str) => {
+      const buf = await crypto.subtle.digest("MD5", new TextEncoder().encode(str)).catch(() => null);
+      if (!buf) return "";
+      return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+    };
+    if (path.endsWith("appHeart")) {
+      if (sign !== await md5(t + key)) return json({ ok: false }, 401);
+      await kv.put("vmq:heart", new Date().toISOString());
+      return json({ ok: true });
+    }
+    const type = url.searchParams.get("type") || "";
+    const price = url.searchParams.get("price") || "";
+    if (sign !== await md5(type + price + t + key)) return json({ ok: false }, 401);
+    const amount = Math.round(Number(price) * 100) / 100;
+    const index = await getJSON(kv, "orders:index", []);
+    for (const id of index.slice(0, 100)) {
+      const order = await getOrder(kv, id);
+      if (order && (order.status === "待付款" || order.status === "已付款待确认") && Math.abs(order.price - amount) < 0.001) {
+        order.status = "已确认待发货";
+        order.paidVia = type === "1" ? "wechat" : "alipay";
+        order.updatedAt = new Date().toISOString();
+        await saveOrder(kv, order);
+        return json({ ok: true, orderId: order.id });
+      }
+    }
+    await kv.put(`vmq:unmatched:${Date.now()}`, JSON.stringify({ type, amount, at: new Date().toISOString() }));
+    return json({ ok: true, matched: false });
   }
 
   // 后台登录
