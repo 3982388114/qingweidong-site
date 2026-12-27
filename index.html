@@ -79,5 +79,39 @@ function setup(){
 }
 var t=0,iv=setInterval(function(){if(setup()||++t>50)clearInterval(iv)},200);
 })();
+</script><style>
+.brand-glass{position:relative;touch-action:pan-y}
+.brand-glass .brand-thumb{position:absolute;top:5px;height:calc(100% - 10px);border-radius:999px;background:rgba(20,20,20,.92);box-shadow:0 4px 16px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.35);transition:left .45s cubic-bezier(.34,1.45,.64,1),width .45s cubic-bezier(.34,1.45,.64,1);z-index:0;pointer-events:none}
+.brand-glass>button{position:relative;z-index:1;background:transparent!important}
+</style>
+<script>
+(function(){
+function setup(){
+ var btns=[...document.querySelectorAll('button')].filter(b=>['ChatGPT','Claude','Gemini','Grok'].includes(b.textContent.trim()));
+ if(btns.length<4) return false;
+ var p=btns[0].parentElement; if(!p||p.dataset.slider2) return !!p;
+ p.dataset.slider2=1;
+ var th=document.createElement('div');th.className='brand-thumb';p.appendChild(th);
+ function move(active){
+   btns.forEach(b=>{b.style.color=b===active?'#fff':'#555';b.style.fontWeight=b===active?'700':'500';});
+   var pr=p.getBoundingClientRect(),br=active.getBoundingClientRect();
+   th.style.left=(br.left-pr.left)+'px'; th.style.width=br.width+'px';
+ }
+ btns.forEach(b=>b.addEventListener('click',()=>requestAnimationFrame(()=>move(b))));
+ var dragging=false;
+ p.addEventListener('pointerdown',e=>{dragging=true;});
+ p.addEventListener('pointermove',e=>{ if(!dragging)return;
+   var hit=btns.find(b=>{var r=b.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right;});
+   if(hit){move(hit);}
+ });
+ p.addEventListener('pointerup',e=>{dragging=false;
+   var hit=btns.find(b=>{var r=b.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right;});
+   if(hit)hit.click();
+ });
+ requestAnimationFrame(()=>move(btns[0]));
+ return true;
+}
+var t=0,iv=setInterval(function(){if(setup()||++t>50)clearInterval(iv)},200);
+})();
 </script></body>
 </html>
