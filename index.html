@@ -64,43 +64,25 @@ var tries=0; var iv=setInterval(function(){ if(run()||++tries>50) clearInterval(
  btns.forEach(b=>b.addEventListener('click',()=>move(b)));
  move(btns[0]);return true;}
 var t=0,iv=setInterval(function(){if(setup()||++t>50)clearInterval(iv)},200);})();
-</script><style>
-@keyframes marquee{from{transform:translateX(100%)}to{transform:translateX(-100%)}}
-.ann-marquee{overflow:hidden;white-space:nowrap}
-.ann-marquee>*{display:inline-block;animation:marquee 18s linear infinite}
-</style>
-<script>
-(function(){
-function findAnn(){
- var els=[...document.querySelectorAll('div,p,span')].filter(e=>e.children.length===0&&e.textContent.includes('新店开业'));
- if(els.length){var e=els[0];e.parentElement.classList.add('ann-marquee');}
-}
-function setup(){
- var btns=[...document.querySelectorAll('button')].filter(b=>['ChatGPT','Claude','Gemini','Grok'].includes(b.textContent.trim()));
- if(btns.length<4)return;
- var p=btns[0].parentElement;if(!p)return;
- if(!p.classList.contains('brand-nav'))p.className='brand-nav';
- var th=p.querySelector('.bthumb');
- if(!th){th=document.createElement('div');th.className='bthumb';p.appendChild(th);}
- window.__brandBtns=btns;window.__brandP=p;window.__brandTh=th;
-}
-document.addEventListener('click',function(e){
- var b=e.target.closest('button');if(!b)return;
- if(!['ChatGPT','Claude','Gemini','Grok'].includes(b.textContent.trim()))return;
- setTimeout(function(){
-  setup();
-  var btns=window.__brandBtns,p=window.__brandP,th=window.__brandTh;
-  if(!btns)return;
-  btns.forEach(x=>x.style.color=x===b?'#fff':'#555');
-  var pr=p.getBoundingClientRect(),br=b.getBoundingClientRect();
-  th.style.left=(br.left-pr.left)+'px';th.style.width=br.width+'px';
- },50);
-},true);
-setInterval(function(){findAnn();setup();
- var btns=window.__brandBtns,p=window.__brandP,th=window.__brandTh;
- if(btns&&th&&!th.style.left){var b=btns[0];btns.forEach(x=>x.style.color=x===b?'#fff':'#555');
-  var pr=p.getBoundingClientRect(),br=b.getBoundingClientRect();
-  th.style.left=(br.left-pr.left)+'px';th.style.width=br.width+'px';}
-},800);
-})();
-</script></body></html>
+</script><style>@keyframes mq{from{transform:translateX(60%)}to{transform:translateX(-60%)}}
+.mq-wrap{overflow:hidden!important;white-space:nowrap!important}
+.mq-wrap>*{display:inline-block;animation:mq 16s linear infinite}</style>
+<script>(function(){setInterval(function(){
+ var els=[...document.querySelectorAll('div')].filter(e=>e.textContent.includes('新店开业')&&e.getBoundingClientRect().height<60&&e.getBoundingClientRect().height>10);
+ if(els.length){var e=els[els.length-1];if(!e.classList.contains('mq-wrap'))e.classList.add('mq-wrap');}
+},1000);})();</script><script>(function(){
+function setup(){var btns=[...document.querySelectorAll('button')].filter(b=>['ChatGPT','Claude','Gemini','Grok'].includes(b.textContent.trim()));
+if(btns.length<4)return;var p=btns[0].parentElement;if(!p)return;
+if(!p.classList.contains('brand-nav'))p.className='brand-nav';
+var th=p.querySelector('.bthumb');if(!th){th=document.createElement('div');th.className='bthumb';p.appendChild(th);}
+window.__bb=btns;window.__bp=p;window.__bt=th;}
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b||!['ChatGPT','Claude','Gemini','Grok'].includes(b.textContent.trim()))return;
+setTimeout(function(){setup();var btns=window.__bb,p=window.__bp,th=window.__bt;if(!btns)return;
+btns.forEach(x=>x.style.color=x===b?'#fff':'#555');
+var pr=p.getBoundingClientRect(),br=b.getBoundingClientRect();
+th.style.left=(br.left-pr.left)+'px';th.style.width=br.width+'px';},50);},true);
+setInterval(function(){setup();var btns=window.__bb,p=window.__bp,th=window.__bt;
+if(btns&&th&&!th.style.left){var b=btns[0];btns.forEach(x=>x.style.color=x===b?'#fff':'#555');
+var pr=p.getBoundingClientRect(),br=b.getBoundingClientRect();
+th.style.left=(br.left-pr.left)+'px';th.style.width=br.width+'px';}},800);
+})();</script></body></html>
