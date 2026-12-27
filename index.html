@@ -68,7 +68,7 @@ var t=0,iv=setInterval(function(){if(setup()||++t>50)clearInterval(iv)},200);})(
 .mq-wrap{overflow:hidden!important;white-space:nowrap!important}
 .mq-wrap>*{display:inline-block;animation:mq 16s linear infinite}</style>
 <script>(function(){setInterval(function(){
- var els=[...document.querySelectorAll('div')].filter(e=>e.textContent.includes('新店开业')&&e.getBoundingClientRect().height<60&&e.getBoundingClientRect().height>10);
+ var els=[...document.querySelectorAll('div')].filter(e=>e.textContent.includes('新店开业')&&e.getBoundingClientRect().height<120&&e.getBoundingClientRect().height>10);
  if(els.length){var e=els[els.length-1];if(!e.classList.contains('mq-wrap'))e.classList.add('mq-wrap');}
 },1000);})();</script><script>(function(){
 function setup(){var btns=[...document.querySelectorAll('button')].filter(b=>['ChatGPT','Claude','Gemini','Grok'].includes(b.textContent.trim()));
